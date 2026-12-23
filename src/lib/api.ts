@@ -1,11 +1,14 @@
 import CryptoJS from 'crypto-js';
 
+const normalizeBaseUrl = (url: string) =>
+    url.trim().replace(/\/+$/, '').replace(/\/api$/i, '');
+
 export const getApiUrl = () => {
     if (typeof window !== 'undefined') {
         const storedUrl = localStorage.getItem('backend_url');
-        if (storedUrl) return storedUrl;
+        if (storedUrl) return normalizeBaseUrl(storedUrl);
     }
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    return normalizeBaseUrl(process.env.NEXT_PUBLIC_API_URL || "https://api.lowkeysms.com");
 };
 
 // Kept for backwards compatibility if needed, but getApiUrl() should be preferred
@@ -56,8 +59,12 @@ export const fetcher = async (url: string) => {
     });
 
     if (!res.ok) {
-        if (res.status === 401) {
-            if (typeof window !== 'undefined') window.location.href = '/';
+        // Never log out the admin if an external whitelabel proxy endpoint returns 401
+        if (res.status === 401 && !url.startsWith('/api/admin/whitelabel/')) {
+            if (typeof window !== 'undefined') {
+                localStorage.removeItem('adminToken');
+                window.location.href = '/';
+            }
         }
         throw new Error('API Error');
     }
