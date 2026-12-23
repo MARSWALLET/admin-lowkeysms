@@ -4,10 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f9fafb;
-  --foreground: #111827;
-  --chart-grid: #f1f5f9;
-  --chart-axis: #94a3b8;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --chart-grid: #e2e8f0;
+  --chart-axis: #64748b;
   --chart-cursor: #cbd5e1;
 }
 
@@ -24,48 +24,48 @@ html {
 
 html.dark {
   color-scheme: dark;
-  --background: #0b0d12;
-  --foreground: #f4f5f8;
-  --chart-grid: #272b36;
-  --chart-axis: #8b93a7;
-  --chart-cursor: #4b5568;
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --chart-grid: #1e293b;
+  --chart-axis: #94a3b8;
+  --chart-cursor: #475569;
 
-  --color-white: #151821;
-  --color-gray-50: #0b0d12;
-  --color-gray-100: #1c2030;
-  --color-gray-200: #2a3040;
-  --color-gray-300: #3d4558;
-  --color-gray-400: #8b93a7;
-  --color-gray-500: #a8b0c2;
-  --color-gray-600: #c5cad6;
-  --color-gray-700: #dce0ea;
-  --color-gray-800: #eceef4;
-  --color-gray-900: #f4f5f8;
-  --color-gray-950: #fafafa;
+  --color-white: #162038;
+  --color-gray-50: #0f172a;
+  --color-gray-100: #1e293b;
+  --color-gray-200: #293548;
+  --color-gray-300: #3d4d66;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #a8b6cc;
+  --color-gray-600: #cbd5e1;
+  --color-gray-700: #dce4ef;
+  --color-gray-800: #eef2f8;
+  --color-gray-900: #f8fafc;
+  --color-gray-950: #ffffff;
 
-  --color-zinc-50: #0b0d12;
-  --color-zinc-100: #1c2030;
-  --color-zinc-200: #2a3040;
-  --color-zinc-300: #3d4558;
-  --color-zinc-400: #8b93a7;
-  --color-zinc-500: #a8b0c2;
-  --color-zinc-600: #c5cad6;
-  --color-zinc-700: #dce0ea;
-  --color-zinc-800: #eceef4;
-  --color-zinc-900: #f4f5f8;
-  --color-zinc-950: #fafafa;
+  --color-zinc-50: #0f172a;
+  --color-zinc-100: #1e293b;
+  --color-zinc-200: #293548;
+  --color-zinc-300: #3d4d66;
+  --color-zinc-400: #94a3b8;
+  --color-zinc-500: #a8b6cc;
+  --color-zinc-600: #cbd5e1;
+  --color-zinc-700: #dce4ef;
+  --color-zinc-800: #eef2f8;
+  --color-zinc-900: #f8fafc;
+  --color-zinc-950: #ffffff;
 
-  --color-slate-50: #0b0d12;
-  --color-slate-100: #1c2030;
-  --color-slate-200: #2a3040;
-  --color-slate-300: #3d4558;
-  --color-slate-400: #8b93a7;
-  --color-slate-500: #a8b0c2;
-  --color-slate-600: #c5cad6;
-  --color-slate-700: #dce0ea;
-  --color-slate-800: #eceef4;
-  --color-slate-900: #f4f5f8;
-  --color-slate-950: #fafafa;
+  --color-slate-50: #0f172a;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #293548;
+  --color-slate-300: #3d4d66;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #a8b6cc;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #dce4ef;
+  --color-slate-800: #eef2f8;
+  --color-slate-900: #f8fafc;
+  --color-slate-950: #ffffff;
 
   --color-neutral-50: #0b0d12;
   --color-neutral-100: #1c2030;
@@ -249,7 +249,7 @@ html.dark .prose {
 }
 
 html.dark ::selection {
-  background: color-mix(in oklab, #818cf8 40%, #151821);
+  background: color-mix(in oklab, #2563eb 45%, #0f172a);
   color: #f8fafc;
 }
 

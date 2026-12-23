@@ -1,13 +1,13 @@
 {
-  "name": "LowkeySMS Admin AI",
-  "short_name": "GV Admin",
+  "name": "LowkeySMS Admin Center",
+  "short_name": "LK Admin",
   "description": "LowkeySMS Admin Center & AI Operations Co-Pilot",
   "start_url": "/admin-ai",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
   "icons": [
     {
       "src": "/logo.png",

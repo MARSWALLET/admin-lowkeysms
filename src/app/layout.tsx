@@ -7,7 +7,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   interactiveWidget: "resizes-content",
-  themeColor: "#ffffff",
+  themeColor: "#2563eb",
 };
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "GV Admin",
+    title: "LK Admin",
   },
   icons: {
     icon: "/logo.png",
