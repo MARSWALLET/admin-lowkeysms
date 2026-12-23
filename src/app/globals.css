@@ -1,0 +1,270 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f9fafb;
+  --foreground: #111827;
+  --chart-grid: #f1f5f9;
+  --chart-axis: #94a3b8;
+  --chart-cursor: #cbd5e1;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+  --background: #0b0d12;
+  --foreground: #f4f5f8;
+  --chart-grid: #272b36;
+  --chart-axis: #8b93a7;
+  --chart-cursor: #4b5568;
+
+  --color-white: #151821;
+  --color-gray-50: #0b0d12;
+  --color-gray-100: #1c2030;
+  --color-gray-200: #2a3040;
+  --color-gray-300: #3d4558;
+  --color-gray-400: #8b93a7;
+  --color-gray-500: #a8b0c2;
+  --color-gray-600: #c5cad6;
+  --color-gray-700: #dce0ea;
+  --color-gray-800: #eceef4;
+  --color-gray-900: #f4f5f8;
+  --color-gray-950: #fafafa;
+
+  --color-zinc-50: #0b0d12;
+  --color-zinc-100: #1c2030;
+  --color-zinc-200: #2a3040;
+  --color-zinc-300: #3d4558;
+  --color-zinc-400: #8b93a7;
+  --color-zinc-500: #a8b0c2;
+  --color-zinc-600: #c5cad6;
+  --color-zinc-700: #dce0ea;
+  --color-zinc-800: #eceef4;
+  --color-zinc-900: #f4f5f8;
+  --color-zinc-950: #fafafa;
+
+  --color-slate-50: #0b0d12;
+  --color-slate-100: #1c2030;
+  --color-slate-200: #2a3040;
+  --color-slate-300: #3d4558;
+  --color-slate-400: #8b93a7;
+  --color-slate-500: #a8b0c2;
+  --color-slate-600: #c5cad6;
+  --color-slate-700: #dce0ea;
+  --color-slate-800: #eceef4;
+  --color-slate-900: #f4f5f8;
+  --color-slate-950: #fafafa;
+
+  --color-neutral-50: #0b0d12;
+  --color-neutral-100: #1c2030;
+  --color-neutral-200: #2a3040;
+  --color-neutral-300: #3d4558;
+  --color-neutral-400: #8b93a7;
+  --color-neutral-500: #a8b0c2;
+  --color-neutral-600: #c5cad6;
+  --color-neutral-700: #dce0ea;
+  --color-neutral-800: #eceef4;
+  --color-neutral-900: #f4f5f8;
+  --color-neutral-950: #fafafa;
+
+  --color-red-50: color-mix(in oklab, #f87171 16%, #0b0d12);
+  --color-red-100: color-mix(in oklab, #f87171 24%, #0b0d12);
+  --color-red-200: color-mix(in oklab, #f87171 38%, #151821);
+  --color-orange-50: color-mix(in oklab, #fb923c 16%, #0b0d12);
+  --color-orange-100: color-mix(in oklab, #fb923c 24%, #0b0d12);
+  --color-orange-200: color-mix(in oklab, #fb923c 38%, #151821);
+  --color-amber-50: color-mix(in oklab, #fbbf24 16%, #0b0d12);
+  --color-amber-100: color-mix(in oklab, #fbbf24 24%, #0b0d12);
+  --color-amber-200: color-mix(in oklab, #fbbf24 38%, #151821);
+  --color-yellow-50: color-mix(in oklab, #facc15 16%, #0b0d12);
+  --color-yellow-100: color-mix(in oklab, #facc15 24%, #0b0d12);
+  --color-yellow-200: color-mix(in oklab, #facc15 38%, #151821);
+  --color-lime-50: color-mix(in oklab, #a3e635 16%, #0b0d12);
+  --color-lime-100: color-mix(in oklab, #a3e635 24%, #0b0d12);
+  --color-lime-200: color-mix(in oklab, #a3e635 38%, #151821);
+  --color-green-50: color-mix(in oklab, #4ade80 16%, #0b0d12);
+  --color-green-100: color-mix(in oklab, #4ade80 24%, #0b0d12);
+  --color-green-200: color-mix(in oklab, #4ade80 38%, #151821);
+  --color-emerald-50: color-mix(in oklab, #34d399 16%, #0b0d12);
+  --color-emerald-100: color-mix(in oklab, #34d399 24%, #0b0d12);
+  --color-emerald-200: color-mix(in oklab, #34d399 38%, #151821);
+  --color-teal-50: color-mix(in oklab, #2dd4bf 16%, #0b0d12);
+  --color-teal-100: color-mix(in oklab, #2dd4bf 24%, #0b0d12);
+  --color-teal-200: color-mix(in oklab, #2dd4bf 38%, #151821);
+  --color-cyan-50: color-mix(in oklab, #22d3ee 16%, #0b0d12);
+  --color-cyan-100: color-mix(in oklab, #22d3ee 24%, #0b0d12);
+  --color-cyan-200: color-mix(in oklab, #22d3ee 38%, #151821);
+  --color-sky-50: color-mix(in oklab, #38bdf8 16%, #0b0d12);
+  --color-sky-100: color-mix(in oklab, #38bdf8 24%, #0b0d12);
+  --color-sky-200: color-mix(in oklab, #38bdf8 38%, #151821);
+  --color-blue-50: color-mix(in oklab, #60a5fa 16%, #0b0d12);
+  --color-blue-100: color-mix(in oklab, #60a5fa 24%, #0b0d12);
+  --color-blue-200: color-mix(in oklab, #60a5fa 38%, #151821);
+  --color-indigo-50: color-mix(in oklab, #818cf8 16%, #0b0d12);
+  --color-indigo-100: color-mix(in oklab, #818cf8 24%, #0b0d12);
+  --color-indigo-200: color-mix(in oklab, #818cf8 38%, #151821);
+  --color-violet-50: color-mix(in oklab, #a78bfa 16%, #0b0d12);
+  --color-violet-100: color-mix(in oklab, #a78bfa 24%, #0b0d12);
+  --color-violet-200: color-mix(in oklab, #a78bfa 38%, #151821);
+  --color-purple-50: color-mix(in oklab, #c084fc 16%, #0b0d12);
+  --color-purple-100: color-mix(in oklab, #c084fc 24%, #0b0d12);
+  --color-purple-200: color-mix(in oklab, #c084fc 38%, #151821);
+  --color-fuchsia-50: color-mix(in oklab, #e879f9 16%, #0b0d12);
+  --color-fuchsia-100: color-mix(in oklab, #e879f9 24%, #0b0d12);
+  --color-fuchsia-200: color-mix(in oklab, #e879f9 38%, #151821);
+  --color-pink-50: color-mix(in oklab, #f472b6 16%, #0b0d12);
+  --color-pink-100: color-mix(in oklab, #f472b6 24%, #0b0d12);
+  --color-pink-200: color-mix(in oklab, #f472b6 38%, #151821);
+  --color-rose-50: color-mix(in oklab, #fb7185 16%, #0b0d12);
+  --color-rose-100: color-mix(in oklab, #fb7185 24%, #0b0d12);
+  --color-rose-200: color-mix(in oklab, #fb7185 38%, #151821);
+}
+
+html.dark .text-white,
+html.dark .text-white\/90,
+html.dark .text-white\/80,
+html.dark .hover\:text-white:hover {
+  color: #f8fafc !important;
+}
+
+html.dark .bg-black {
+  background-color: #09090b !important;
+}
+
+html.dark .bg-black\/20 { background-color: rgb(0 0 0 / 0.45) !important; }
+html.dark .bg-black\/30 { background-color: rgb(0 0 0 / 0.5) !important; }
+html.dark .bg-black\/40 { background-color: rgb(0 0 0 / 0.55) !important; }
+html.dark .bg-black\/50 { background-color: rgb(0 0 0 / 0.6) !important; }
+html.dark .bg-black\/60 { background-color: rgb(0 0 0 / 0.7) !important; }
+
+html.dark .bg-gray-800,
+html.dark .bg-gray-900,
+html.dark .bg-gray-950,
+html.dark .hover\:bg-gray-800:hover,
+html.dark .hover\:bg-gray-900:hover {
+  background-color: #1a1e28 !important;
+  color: #f8fafc;
+}
+
+html.dark .bg-gray-900\/40,
+html.dark .bg-gray-900\/50,
+html.dark .bg-gray-950\/40 {
+  background-color: rgb(0 0 0 / 0.55) !important;
+}
+
+html.dark [class*="text-red-6"],
+html.dark [class*="text-red-7"],
+html.dark [class*="text-red-8"],
+html.dark [class*="text-red-9"] { color: #fca5a5; }
+html.dark [class*="text-orange-6"],
+html.dark [class*="text-orange-7"],
+html.dark [class*="text-orange-8"],
+html.dark [class*="text-orange-9"] { color: #fdba74; }
+html.dark [class*="text-amber-6"],
+html.dark [class*="text-amber-7"],
+html.dark [class*="text-amber-8"],
+html.dark [class*="text-amber-9"] { color: #fcd34d; }
+html.dark [class*="text-yellow-6"],
+html.dark [class*="text-yellow-7"],
+html.dark [class*="text-yellow-8"],
+html.dark [class*="text-yellow-9"] { color: #fde047; }
+html.dark [class*="text-green-6"],
+html.dark [class*="text-green-7"],
+html.dark [class*="text-green-8"],
+html.dark [class*="text-green-9"] { color: #86efac; }
+html.dark [class*="text-emerald-6"],
+html.dark [class*="text-emerald-7"],
+html.dark [class*="text-emerald-8"],
+html.dark [class*="text-emerald-9"] { color: #6ee7b7; }
+html.dark [class*="text-teal-6"],
+html.dark [class*="text-teal-7"],
+html.dark [class*="text-teal-8"],
+html.dark [class*="text-teal-9"] { color: #5eead4; }
+html.dark [class*="text-cyan-6"],
+html.dark [class*="text-cyan-7"],
+html.dark [class*="text-cyan-8"],
+html.dark [class*="text-cyan-9"] { color: #67e8f9; }
+html.dark [class*="text-sky-6"],
+html.dark [class*="text-sky-7"],
+html.dark [class*="text-sky-8"],
+html.dark [class*="text-sky-9"] { color: #7dd3fc; }
+html.dark [class*="text-blue-6"],
+html.dark [class*="text-blue-7"],
+html.dark [class*="text-blue-8"],
+html.dark [class*="text-blue-9"] { color: #93c5fd; }
+html.dark [class*="text-indigo-6"],
+html.dark [class*="text-indigo-7"],
+html.dark [class*="text-indigo-8"],
+html.dark [class*="text-indigo-9"] { color: #a5b4fc; }
+html.dark [class*="text-violet-6"],
+html.dark [class*="text-violet-7"],
+html.dark [class*="text-violet-8"],
+html.dark [class*="text-violet-9"] { color: #c4b5fd; }
+html.dark [class*="text-purple-6"],
+html.dark [class*="text-purple-7"],
+html.dark [class*="text-purple-8"],
+html.dark [class*="text-purple-9"] { color: #d8b4fe; }
+html.dark [class*="text-fuchsia-6"],
+html.dark [class*="text-fuchsia-7"],
+html.dark [class*="text-fuchsia-8"],
+html.dark [class*="text-fuchsia-9"] { color: #f0abfc; }
+html.dark [class*="text-pink-6"],
+html.dark [class*="text-pink-7"],
+html.dark [class*="text-pink-8"],
+html.dark [class*="text-pink-9"] { color: #f9a8d4; }
+html.dark [class*="text-rose-6"],
+html.dark [class*="text-rose-7"],
+html.dark [class*="text-rose-8"],
+html.dark [class*="text-rose-9"] { color: #fda4af; }
+
+html.dark .prose {
+  --tw-prose-body: #dce0ea;
+  --tw-prose-headings: #f4f5f8;
+  --tw-prose-lead: #c5cad6;
+  --tw-prose-links: #a5b4fc;
+  --tw-prose-bold: #f4f5f8;
+  --tw-prose-counters: #a8b0c2;
+  --tw-prose-bullets: #3d4558;
+  --tw-prose-hr: #2a3040;
+  --tw-prose-quotes: #eceef4;
+  --tw-prose-quote-borders: #3d4558;
+  --tw-prose-captions: #8b93a7;
+  --tw-prose-code: #f4f5f8;
+  --tw-prose-pre-code: #eceef4;
+  --tw-prose-pre-bg: #0b0d12;
+  --tw-prose-th-borders: #2a3040;
+  --tw-prose-td-borders: #2a3040;
+}
+
+html.dark ::selection {
+  background: color-mix(in oklab, #818cf8 40%, #151821);
+  color: #f8fafc;
+}
+
+html.dark {
+  scrollbar-color: #3d4558 #0b0d12;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
