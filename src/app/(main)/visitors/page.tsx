@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { api } from "@/lib/api";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { api, getApiUrl } from "@/lib/api";
+import { io as socketIO, Socket } from "socket.io-client";
 import {
     Eye,
+    EyeOff,
     RefreshCw,
     ShieldBan,
-    ShieldCheck,
     Globe,
     Monitor,
     Clock,
-    Trash2
+    Trash2,
+    Wifi,
+    WifiOff
 } from "lucide-react";
 
 interface VisitorPath {
@@ -22,6 +25,7 @@ interface LiveVisitor {
     visitorKey: string;
     deviceId: string;
     deviceHash: string | null;
+    hwHash?: string | null;
     currentPath: string;
     recentPaths: VisitorPath[];
     pageViews: number;
@@ -36,12 +40,16 @@ interface LiveVisitor {
     lastSeenAt: string;
     isOnline: boolean;
     isBanned: boolean;
+    banMode?: "full_block" | "hide_seo" | null;
+    bannedRecordId?: string | null;
 }
 
 interface BannedDeviceItem {
     _id: string;
     deviceHash: string | null;
+    hwHash?: string | null;
     deviceId: string | null;
+    mode?: "full_block" | "hide_seo";
     label: string;
     reason: string;
     lastPath: string;
@@ -58,6 +66,8 @@ export default function LiveVisitorsPage() {
     const [loading, setLoading] = useState(true);
     const [busyKey, setBusyKey] = useState<string | null>(null);
     const [onlineOnly, setOnlineOnly] = useState(false);
+    const [socketLive, setSocketLive] = useState(false);
+    const socketRef = useRef<Socket | null>(null);
 
     const loadData = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
@@ -75,38 +85,58 @@ export default function LiveVisitorsPage() {
         }
     }, [onlineOnly]);
 
+    // Real-time Socket.IO subscription on /admin-dashboard
     useEffect(() => {
         loadData();
-        const timer = setInterval(() => loadData(true), 10000);
-        return () => clearInterval(timer);
-    }, [loadData]);
+        const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+        if (!token) return;
 
-    const handleBanDevice = async (v: LiveVisitor) => {
-        const reason = window.prompt(
-            `Ban this device (${v.deviceSummary}) from viewing any page? Shared Nigerian IPs will NOT be blocked.\n\nOptional reason:`,
-            "Unauthorized scraping / restricted device"
-        );
-        if (reason === null) return;
+        const socket = socketIO(`${getApiUrl()}/admin-dashboard`, {
+            auth: { token },
+            transports: ["websocket", "polling"]
+        });
+        socketRef.current = socket;
 
+        socket.on("connect", () => setSocketLive(true));
+        socket.on("disconnect", () => setSocketLive(false));
+        socket.on("admin-dashboard:visitors", (payload: any) => {
+            if (!payload) return;
+            const incoming: LiveVisitor[] = Array.isArray(payload.visitors) ? payload.visitors : [];
+            setVisitors(onlineOnly ? incoming.filter((v) => v.isOnline) : incoming);
+            setBannedDevices(Array.isArray(payload.bannedDevices) ? payload.bannedDevices : []);
+            setOnlineCount(Number(payload.onlineCount || 0));
+        });
+
+        const fallbackTimer = setInterval(() => loadData(true), 20000);
+
+        return () => {
+            clearInterval(fallbackTimer);
+            socket.disconnect();
+            socketRef.current = null;
+        };
+    }, [loadData, onlineOnly]);
+
+    const handleBanDevice = async (v: LiveVisitor, mode: "full_block" | "hide_seo") => {
         setBusyKey(v.visitorKey);
         try {
             await api.post("/api/admin/banned-devices", {
                 deviceHash: v.deviceHash,
+                hwHash: v.hwHash || null,
                 deviceId: v.deviceId,
+                mode,
                 label: `${v.deviceSummary}${v.userEmail ? ` (${v.userEmail})` : ""}`,
-                reason: reason.trim() || "Access restricted by administrator"
+                reason: mode === "hide_seo" ? "SEO pages hidden (404)" : "No internet screen (full block)"
             });
             await loadData(true);
         } catch (err) {
             console.error("Ban device error:", err);
-            alert("Failed to ban device.");
+            alert("Failed to update device restriction.");
         } finally {
             setBusyKey(null);
         }
     };
 
     const handleUnbanDevice = async (id: string) => {
-        if (!window.confirm("Unban this device so it can access the site again?")) return;
         setBusyKey(id);
         try {
             await api.delete(`/api/admin/banned-devices/${id}`);
@@ -132,27 +162,35 @@ export default function LiveVisitorsPage() {
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                         <Eye className="h-6 w-6 text-blue-600" />
-                        Live Public Visitors &amp; Device Bans
+                        Live Public Visitors &amp; Device Control
                     </h1>
                     <p className="text-sm text-gray-500 mt-1">
-                        See people browsing your landing, SEO, pricing, and blog pages in real time. Device bans are CGNAT-safe (shared Nigerian mobile IPs are never blocked, and search bots are never touched).
+                        Real-time feed of everyone browsing your landing, SEO, pricing, and blog pages. Hide SEO pages (404) or show a No Internet screen per device without touching shared Nigerian IPs or search bots.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${
+                        socketLive
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-gray-50 text-gray-500 border-gray-200"
+                    }`}>
+                        <Wifi className="h-3.5 w-3.5" />
+                        {socketLive ? "Realtime Live" : "Connecting..."}
+                    </span>
                     <button
                         onClick={() => setOnlineOnly((v) => !v)}
-                        className={`px-3 py-2 rounded-lg text-xs font-semibold border transition ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                             onlineOnly
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
                                 : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
                         }`}
                     >
-                        {onlineOnly ? "Showing Online Now Only" : "Showing Last 30 Mins"}
+                        {onlineOnly ? "Online Now Only" : "Last 30 Mins"}
                     </button>
                     <button
                         onClick={() => loadData(false)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
                     >
                         <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
                         Refresh
@@ -163,7 +201,7 @@ export default function LiveVisitorsPage() {
             {/* Summary cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white rounded-xl border border-gray-200 p-4">
-                    <div className="text-xs font-medium text-gray-500">Online Right Now (90s)</div>
+                    <div className="text-xs font-medium text-gray-500">Online Right Now</div>
                     <div className="text-2xl font-bold text-emerald-600 mt-1">{onlineCount}</div>
                 </div>
                 <div className="bg-white rounded-xl border border-gray-200 p-4">
@@ -171,7 +209,7 @@ export default function LiveVisitorsPage() {
                     <div className="text-2xl font-bold text-gray-900 mt-1">{visitors.length}</div>
                 </div>
                 <div className="bg-white rounded-xl border border-gray-200 p-4">
-                    <div className="text-xs font-medium text-gray-500">Active Banned Devices</div>
+                    <div className="text-xs font-medium text-gray-500">Restricted Devices</div>
                     <div className="text-2xl font-bold text-red-600 mt-1">{bannedDevices.length}</div>
                 </div>
             </div>
@@ -183,7 +221,7 @@ export default function LiveVisitorsPage() {
                         <Globe className="h-4 w-4 text-blue-600" />
                         Active &amp; Recent Public Page Visitors
                     </h2>
-                    <span className="text-xs text-gray-400">Auto-refreshes every 10s</span>
+                    <span className="text-xs text-gray-400">Instant Socket.IO updates</span>
                 </div>
 
                 {visitors.length === 0 ? (
@@ -197,9 +235,9 @@ export default function LiveVisitorsPage() {
                                 <tr>
                                     <th className="px-4 py-3">Status</th>
                                     <th className="px-4 py-3">Current Page &amp; Trail</th>
-                                    <th className="px-4 py-3">Device &amp; Identity</th>
+                                    <th className="px-4 py-3">Device &amp; Fingerprint</th>
                                     <th className="px-4 py-3">Views / Last Seen</th>
-                                    <th className="px-4 py-3 text-right">Action</th>
+                                    <th className="px-4 py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
@@ -207,8 +245,12 @@ export default function LiveVisitorsPage() {
                                     <tr key={v.visitorKey} className="hover:bg-gray-50/70">
                                         <td className="px-4 py-3 whitespace-nowrap">
                                             {v.isBanned ? (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-semibold border border-red-200">
-                                                    BANNED
+                                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold border ${
+                                                    v.banMode === "hide_seo"
+                                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                        : "bg-red-50 text-red-700 border-red-200"
+                                                }`}>
+                                                    {v.banMode === "hide_seo" ? "SEO 404" : "NO INTERNET"}
                                                 </span>
                                             ) : v.isOnline ? (
                                                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
@@ -244,7 +286,7 @@ export default function LiveVisitorsPage() {
                                                 {v.userEmail ? `User: ${v.userEmail}` : "Anonymous"} · {v.timezone || "Unknown TZ"}
                                             </div>
                                             <div className="text-[10px] font-mono text-gray-400 mt-0.5">
-                                                Hash: {v.deviceHash || "n/a"} · IP: {v.ip || "n/a"}
+                                                FP: {v.deviceHash || "n/a"} · HW: {v.hwHash || "n/a"}
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 whitespace-nowrap text-gray-600">
@@ -255,18 +297,62 @@ export default function LiveVisitorsPage() {
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 text-right whitespace-nowrap">
-                                            {v.isBanned ? (
-                                                <span className="text-xs font-semibold text-red-600">Blocked</span>
-                                            ) : (
-                                                <button
-                                                    onClick={() => handleBanDevice(v)}
-                                                    disabled={busyKey === v.visitorKey}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold disabled:opacity-50"
-                                                >
-                                                    <ShieldBan className="h-3.5 w-3.5" />
-                                                    Ban Device
-                                                </button>
-                                            )}
+                                            <div className="inline-flex items-center gap-1.5 justify-end">
+                                                {v.isBanned ? (
+                                                    <>
+                                                        {v.banMode === "full_block" ? (
+                                                            <button
+                                                                onClick={() => handleBanDevice(v, "hide_seo")}
+                                                                disabled={busyKey === v.visitorKey}
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold disabled:opacity-50"
+                                                            >
+                                                                <EyeOff className="h-3.5 w-3.5" />
+                                                                Switch to 404 SEO
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => handleBanDevice(v, "full_block")}
+                                                                disabled={busyKey === v.visitorKey}
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold disabled:opacity-50"
+                                                            >
+                                                                <WifiOff className="h-3.5 w-3.5" />
+                                                                Switch to No Internet
+                                                            </button>
+                                                        )}
+                                                        {v.bannedRecordId && (
+                                                            <button
+                                                                onClick={() => handleUnbanDevice(v.bannedRecordId!)}
+                                                                disabled={busyKey === v.bannedRecordId}
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50"
+                                                            >
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                                Unban
+                                                            </button>
+                                                        )}
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleBanDevice(v, "hide_seo")}
+                                                            disabled={busyKey === v.visitorKey}
+                                                            title="Return 404 Page Not Found on all public landing & SEO pages for this device"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold disabled:opacity-50"
+                                                        >
+                                                            <EyeOff className="h-3.5 w-3.5" />
+                                                            Hide SEO (404)
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleBanDevice(v, "full_block")}
+                                                            disabled={busyKey === v.visitorKey}
+                                                            title="Show No Internet Connection screen on every page for this device"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold disabled:opacity-50"
+                                                        >
+                                                            <WifiOff className="h-3.5 w-3.5" />
+                                                            Block (No Internet)
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -276,39 +362,48 @@ export default function LiveVisitorsPage() {
                 )}
             </div>
 
-            {/* Banned Devices List */}
+            {/* Restricted Devices List */}
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-100">
                     <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
                         <ShieldBan className="h-4 w-4 text-red-600" />
-                        Banned Devices (CGNAT-Safe)
+                        Restricted Devices ({bannedDevices.length})
                     </h2>
                 </div>
 
                 {bannedDevices.length === 0 ? (
                     <div className="p-6 text-center text-sm text-gray-500">
-                        No banned devices.
+                        No restricted devices.
                     </div>
                 ) : (
                     <div className="divide-y divide-gray-100">
                         {bannedDevices.map((d) => (
                             <div key={d._id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div>
-                                    <div className="text-sm font-semibold text-gray-900">{d.label || "Blocked Device"}</div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm font-semibold text-gray-900">{d.label || "Blocked Device"}</span>
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                                            d.mode === "hide_seo"
+                                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                : "bg-red-50 text-red-700 border-red-200"
+                                        }`}>
+                                            {d.mode === "hide_seo" ? "Hide SEO (404)" : "No Internet"}
+                                        </span>
+                                    </div>
                                     <div className="text-xs text-gray-500 mt-0.5">
-                                        {d.reason} · Last path: <span className="font-mono">{d.lastPath || "/"}</span> · Blocked hits: <strong>{d.hitCount || 0}</strong>
+                                        Last path: <span className="font-mono">{d.lastPath || "/"}</span> · Blocked hits: <strong>{d.hitCount || 0}</strong>
                                     </div>
                                     <div className="text-[11px] font-mono text-gray-400 mt-0.5">
-                                        Hash: {d.deviceHash || "n/a"} · ID: {d.deviceId || "n/a"}
+                                        FP: {d.deviceHash || "n/a"} · HW: {d.hwHash || "n/a"} · ID: {d.deviceId || "n/a"}
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => handleUnbanDevice(d._id)}
                                     disabled={busyKey === d._id}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 disabled:opacity-50"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white disabled:opacity-50"
                                 >
-                                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                                    Unban
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Unban Device
                                 </button>
                             </div>
                         ))}
