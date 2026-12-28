@@ -65,9 +65,23 @@ interface BannedDeviceItem {
     createdAt: string;
 }
 
+interface TrafficBucket {
+    totalVisits: number;
+    sources: { name: string; count: number }[];
+    countries: { name: string; count: number }[];
+}
+
+interface TrafficStats {
+    today: TrafficBucket;
+    last7d: TrafficBucket;
+    overall: TrafficBucket;
+}
+
 export default function LiveVisitorsPage() {
     const [visitors, setVisitors] = useState<LiveVisitor[]>([]);
     const [bannedDevices, setBannedDevices] = useState<BannedDeviceItem[]>([]);
+    const [trafficStats, setTrafficStats] = useState<TrafficStats | null>(null);
+    const [statsWindow, setStatsWindow] = useState<"live" | "today" | "last7d" | "overall">("overall");
     const [onlineCount, setOnlineCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -83,6 +97,7 @@ export default function LiveVisitorsPage() {
                 setVisitors(res.visitors || []);
                 setBannedDevices(res.bannedDevices || []);
                 setOnlineCount(res.onlineCount || 0);
+                if (res.trafficStats) setTrafficStats(res.trafficStats);
             }
         } catch (err) {
             console.error("Failed to load live visitors:", err);
@@ -162,19 +177,32 @@ export default function LiveVisitorsPage() {
         return `${min}m ago`;
     };
 
-    const sourceCounts = visitors.reduce<Record<string, number>>((acc, v) => {
-        const key = v.trafficSource || "Direct";
-        acc[key] = (acc[key] || 0) + 1;
-        return acc;
-    }, {});
-    const topSources = Object.entries(sourceCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const liveSources = Object.entries(
+        visitors.reduce<Record<string, number>>((acc, v) => {
+            const key = v.trafficSource || "Direct";
+            acc[key] = (acc[key] || 0) + 1;
+            return acc;
+        }, {})
+    )
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8);
 
-    const countryCounts = visitors.reduce<Record<string, number>>((acc, v) => {
-        const key = v.country || "Unknown";
-        acc[key] = (acc[key] || 0) + 1;
-        return acc;
-    }, {});
-    const topCountries = Object.entries(countryCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const liveCountries = Object.entries(
+        visitors.reduce<Record<string, number>>((acc, v) => {
+            const key = v.country || "Unknown";
+            acc[key] = (acc[key] || 0) + 1;
+            return acc;
+        }, {})
+    )
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8);
+
+    const activeBucket =
+        statsWindow === "live"
+            ? { totalVisits: visitors.length, sources: liveSources, countries: liveCountries }
+            : (trafficStats?.[statsWindow] || { totalVisits: 0, sources: [], countries: [] });
 
     const sourceBadgeClass = (type?: string) => {
         if (type === "search") return "bg-blue-50 text-blue-700 border-blue-200";
@@ -244,37 +272,67 @@ export default function LiveVisitorsPage() {
                 </div>
             </div>
 
-            {/* Traffic Sources & Countries Breakdown */}
-            {visitors.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-white rounded-xl border border-gray-200 p-4">
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
-                            Where Visitors Come From (Sources)
+            {/* Traffic Sources & Countries Breakdown (Overall / 7d / Today / Live 30m) */}
+            <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <div className="text-xs font-semibold text-gray-800 uppercase tracking-wide">
+                            Where Visitors Come From ({activeBucket.totalVisits.toLocaleString()} visits)
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                            {topSources.map(([src, count]) => (
-                                <span key={src} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                    <span>{src}</span>
-                                    <span className="px-1.5 py-0.2 rounded-full bg-white text-blue-800 text-[11px]">{count}</span>
-                                </span>
-                            ))}
+                        <div className="text-[11px] text-gray-400">
+                            Only daily totals are saved. Individual visitor device logs auto-clear from memory after 30 mins (except blocked devices).
                         </div>
                     </div>
-                    <div className="bg-white rounded-xl border border-gray-200 p-4">
-                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
-                            Top Countries (Last 30m)
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            {topCountries.map(([country, count]) => (
-                                <span key={country} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <span>{country}</span>
-                                    <span className="px-1.5 py-0.2 rounded-full bg-white text-emerald-800 text-[11px]">{count}</span>
-                                </span>
-                            ))}
-                        </div>
+                    <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs">
+                        {(["overall", "last7d", "today", "live"] as const).map((w) => (
+                            <button
+                                key={w}
+                                onClick={() => setStatsWindow(w)}
+                                className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                                    statsWindow === w
+                                        ? "bg-white text-blue-700 shadow-xs"
+                                        : "text-gray-600 hover:text-gray-900"
+                                }`}
+                            >
+                                {w === "overall" ? "Overall" : w === "last7d" ? "7 Days" : w === "today" ? "Today" : "Live (30m)"}
+                            </button>
+                        ))}
                     </div>
                 </div>
-            )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <div className="text-[11px] font-semibold text-gray-500 uppercase mb-2">Traffic Sources</div>
+                        {activeBucket.sources.length === 0 ? (
+                            <div className="text-xs text-gray-400">No visits recorded in this window yet.</div>
+                        ) : (
+                            <div className="flex flex-wrap gap-2">
+                                {activeBucket.sources.map((s) => (
+                                    <span key={s.name} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                        <span>{s.name}</span>
+                                        <span className="px-1.5 py-0.2 rounded-full bg-white text-blue-800 text-[11px]">{s.count}</span>
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                    <div>
+                        <div className="text-[11px] font-semibold text-gray-500 uppercase mb-2">Top Countries</div>
+                        {activeBucket.countries.length === 0 ? (
+                            <div className="text-xs text-gray-400">No country data recorded yet.</div>
+                        ) : (
+                            <div className="flex flex-wrap gap-2">
+                                {activeBucket.countries.map((c) => (
+                                    <span key={c.name} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span>{c.name}</span>
+                                        <span className="px-1.5 py-0.2 rounded-full bg-white text-emerald-800 text-[11px]">{c.count}</span>
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
 
             {/* Live Visitors Table */}
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
