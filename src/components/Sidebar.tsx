@@ -37,7 +37,8 @@ import {
     Wallet,
     LifeBuoy,
     Briefcase,
-    BookOpen
+    BookOpen,
+    Eye
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +61,7 @@ const navigation: NavGroup[] = [
         items: [
             { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, exact: true },
             { name: "AI Co-Pilot", href: "/admin-ai", icon: Bot, isAi: true },
+            { name: "Live Visitors", href: "/visitors", icon: Eye },
             { name: "Monitors", href: "/monitors", icon: Activity },
             { name: "Support Inbox", href: "/support", icon: MessageSquare },
         ]
