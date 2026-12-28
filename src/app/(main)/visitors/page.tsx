@@ -27,9 +27,15 @@ interface LiveVisitor {
     deviceHash: string | null;
     hwHash?: string | null;
     currentPath: string;
+    entryPath?: string;
     recentPaths: VisitorPath[];
     pageViews: number;
     referrer: string;
+    trafficSource?: string;
+    trafficSourceType?: string;
+    country?: string;
+    countryCode?: string;
+    city?: string;
     deviceSummary: string;
     userAgent: string;
     screen: string;
@@ -156,6 +162,30 @@ export default function LiveVisitorsPage() {
         return `${min}m ago`;
     };
 
+    const sourceCounts = visitors.reduce<Record<string, number>>((acc, v) => {
+        const key = v.trafficSource || "Direct";
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+    }, {});
+    const topSources = Object.entries(sourceCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+    const countryCounts = visitors.reduce<Record<string, number>>((acc, v) => {
+        const key = v.country || "Unknown";
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+    }, {});
+    const topCountries = Object.entries(countryCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+    const sourceBadgeClass = (type?: string) => {
+        if (type === "search") return "bg-blue-50 text-blue-700 border-blue-200";
+        if (type === "ai") return "bg-purple-50 text-purple-700 border-purple-200";
+        if (type === "social") return "bg-pink-50 text-pink-700 border-pink-200";
+        if (type === "campaign") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+        if (type === "sister") return "bg-indigo-50 text-indigo-700 border-indigo-200";
+        if (type === "referral") return "bg-amber-50 text-amber-700 border-amber-200";
+        return "bg-gray-100 text-gray-700 border-gray-200";
+    };
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -214,6 +244,38 @@ export default function LiveVisitorsPage() {
                 </div>
             </div>
 
+            {/* Traffic Sources & Countries Breakdown */}
+            {visitors.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
+                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+                            Where Visitors Come From (Sources)
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {topSources.map(([src, count]) => (
+                                <span key={src} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                    <span>{src}</span>
+                                    <span className="px-1.5 py-0.2 rounded-full bg-white text-blue-800 text-[11px]">{count}</span>
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
+                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+                            Top Countries (Last 30m)
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {topCountries.map(([country, count]) => (
+                                <span key={country} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span>{country}</span>
+                                    <span className="px-1.5 py-0.2 rounded-full bg-white text-emerald-800 text-[11px]">{count}</span>
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Live Visitors Table */}
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
@@ -234,6 +296,7 @@ export default function LiveVisitorsPage() {
                             <thead className="bg-gray-50 text-gray-500 uppercase border-b border-gray-100">
                                 <tr>
                                     <th className="px-4 py-3">Status</th>
+                                    <th className="px-4 py-3">Source &amp; Location</th>
                                     <th className="px-4 py-3">Current Page &amp; Trail</th>
                                     <th className="px-4 py-3">Device &amp; Fingerprint</th>
                                     <th className="px-4 py-3">Views / Last Seen</th>
@@ -261,6 +324,19 @@ export default function LiveVisitorsPage() {
                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium">
                                                     Recent
                                                 </span>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3 whitespace-nowrap">
+                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${sourceBadgeClass(v.trafficSourceType)}`}>
+                                                {v.trafficSource || "Direct"}
+                                            </span>
+                                            <div className="text-[11px] text-gray-700 font-medium mt-1">
+                                                {v.country ? `${v.city ? `${v.city}, ` : ""}${v.country}` : "Locating..."}
+                                            </div>
+                                            {v.entryPath && v.entryPath !== v.currentPath && (
+                                                <div className="text-[10px] text-gray-400 truncate max-w-[160px]" title={v.entryPath}>
+                                                    Landed: {v.entryPath}
+                                                </div>
                                             )}
                                         </td>
                                         <td className="px-4 py-3 max-w-xs">
